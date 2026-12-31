@@ -1,0 +1,44 @@
+"""A web app: configuration, storage, and an Ingress."""
+
+load("//infra:policy", "house_pipeline", "limits")
+
+IMAGE = input("image", type = ImageRef, default = ImageRef("registry.example.com/web", tag = "1.4.2"))
+HOST = input("host", default = "web.example.com")
+
+# Tiller reads the file when it renders, and Reloader restarts the pods when it changes.
+config = configmap(name = "config", data = {"app.toml": FileRef("etc/app.toml")})
+config_vol, config_mounts = configmap_mount(config, "/etc/web", keys = ["app.toml"])
+
+data = pvc(name = "data", request = "5Gi")
+data_vol, data_mount = pvc_mount(data, "/var/lib/web")
+
+volumes, mounts = merge_mounts((config_vol, config_mounts), (data_vol, data_mount))
+
+web = deployment(
+    name = "server",
+    image = IMAGE,
+    port = 8080,
+    volumes = volumes,
+    volume_mounts = mounts,
+    resources = limits("256Mi"),
+    readiness_probe = http_probe(path = "/health"),
+    # The volume can only be mounted by one pod at a time.
+    strategy = {"type": "Recreate"},
+)
+
+svc = service(name = "server", port = 80, target_port = 8080)
+
+ing = ingress(
+    name = "server",
+    host = HOST,
+    service_ref = svc,
+    ingress_class = "nginx",
+    cluster_issuer = "letsencrypt",
+)
+
+apply([applyset(
+    name = "web",
+    namespace = "web",
+    resources = [config, data, web, svc, ing],
+    pipeline = house_pipeline(),
+)])

@@ -1,0 +1,27 @@
+"""Tiller: Kubernetes manifests in Starlark, with Bazel rules to render and deploy them."""
+
+module(
+    name = "tiller",
+    version = "0.2.0",
+    # hashes.bzl needs 8.2.0.
+    bazel_compatibility = [">=8.2.0"],
+)
+
+bazel_dep(name = "bazel_skylib", version = "1.8.2")
+bazel_dep(name = "hashes.bzl", version = "0.1.0")
+bazel_dep(name = "rules_python", version = "1.7.0")
+
+# The tiller CLI is a build tool: it brings its own interpreter and dependencies,
+# whatever Python the workspace using it is set up for.
+python = use_extension("@rules_python//python/extensions:python.bzl", "python")
+python.toolchain(python_version = "3.12")
+
+pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
+pip.parse(
+    hub_name = "tiller_pypi",
+    python_version = "3.12",
+    requirements_lock = "//:requirements.txt",
+)
+use_repo(pip, "tiller_pypi")
+
+register_toolchains("//:toolchain")

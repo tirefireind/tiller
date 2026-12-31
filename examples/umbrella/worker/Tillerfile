@@ -1,0 +1,10 @@
+"""One half of the umbrella deploy. It also deploys by itself."""
+
+load("//infra:policy", "house_pipeline", "limits")
+
+worker = deployment(name = "worker", image = "registry.example.com/worker:2.0", resources = limits("128Mi"))
+
+# Naming the applyset lets another Tillerfile load() it.
+deploy = applyset(name = "worker", namespace = "platform", resources = [worker], pipeline = house_pipeline())
+
+apply([deploy])

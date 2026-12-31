@@ -1,0 +1,24 @@
+load("//infra:policy", "house_pipeline")
+
+# `bazel build` and `bazel run` pin this to the digest of :image.
+IMAGE = input("image", type = ImageRef, default = ImageRef("registry.example.com/hello"))
+
+config = configmap(name = "config", data = {"motd": FileRef("motd.txt")})
+config_vol, config_mounts = configmap_mount(config, "/etc/hello", keys = ["motd"])
+
+web = deployment(
+    name = "web",
+    image = IMAGE,
+    port = 8080,
+    volumes = [config_vol],
+    volume_mounts = config_mounts,
+    resources = {"limits": {"memory": "64Mi"}},
+)
+svc = service(name = "web", port = 80, target_port = 8080)
+
+apply([applyset(
+    name = "hello",
+    namespace = "hello",
+    resources = [config, web, svc],
+    pipeline = house_pipeline(),
+)])

@@ -1,0 +1,38 @@
+"""A nightly job, with secrets from 1Password and the environment."""
+
+load("//infra:policy", "house_pipeline", "limits")
+
+IMAGE = input("image", type = ImageRef, default = ImageRef("registry.example.com/backup"))
+
+# These are ordinary strings, so you can build other values from them. They are
+# "redacted" in `tiller render`, and real in `tiller apply` and `tiller diff`.
+user = onepassword("op://infra/postgres/username")
+password = onepassword("op://infra/postgres/password")
+
+creds = secret(name = "creds", data = {
+    "database-url": "postgres://" + user + ":" + password + "@db.example.com/app",
+    "s3-key": env_secret("BACKUP_S3_KEY"),
+})
+
+backup = cronjob(
+    name = "nightly",
+    schedule = "17 4 * * *",
+    time_zone = "Etc/UTC",
+    image = IMAGE,
+    args = ["--compress"],
+    env = {
+        # A reference to the Secret above. Tiller renames it along with the Secret.
+        "DATABASE_URL": K8sSecretKeyRef("creds", "database-url"),
+        "S3_KEY": K8sSecretKeyRef("creds", "s3-key"),
+        "POD_NAME": K8sFieldRef("metadata.name"),
+    },
+    resources = limits("512Mi"),
+    active_deadline_seconds = 3600,
+)
+
+apply([applyset(
+    name = "backup",
+    namespace = "backup",
+    resources = [creds, backup],
+    pipeline = house_pipeline(),
+)])

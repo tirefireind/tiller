@@ -1,0 +1,36 @@
+"""Any other kind of object, written out by hand."""
+
+load("//infra:policy", "house_pipeline")
+
+cert = ManagedResource(
+    manifest = {
+        "apiVersion": "cert-manager.io/v1",
+        "kind": "Certificate",
+        "metadata": {"name": "wildcard"},
+        "spec": {
+            "secretName": "wildcard-tls",
+            "dnsNames": ["*.example.com"],
+            "issuerRef": {"kind": "ClusterIssuer", "name": "letsencrypt"},
+        },
+    },
+    local_name = "wildcard",
+    kind = "Certificate",
+    api_version = "cert-manager.io/v1",
+)
+
+# Other tools look this StorageClass up by name, so it opts out of the prefix.
+fast = ManagedResource(
+    manifest = {
+        "apiVersion": "storage.k8s.io/v1",
+        "kind": "StorageClass",
+        "metadata": {"name": "fast"},
+        "provisioner": "csi.example.com",
+        "reclaimPolicy": "Retain",
+    },
+    local_name = "fast",
+    kind = "StorageClass",
+    api_version = "storage.k8s.io/v1",
+    markers = ["tiller.tirefireind.us/no-prefix"],
+)
+
+apply([applyset(name = "certs", namespace = "certs", resources = [cert, fast], pipeline = house_pipeline())])

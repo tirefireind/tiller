@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm-staging-server
+  annotations:
+    tiller.tirefireind.us/exclusive: gpu-vram:gpu-1
+  namespace: llm
+  labels:
+    tiller.tirefireind.us/release: llm-staging
+    tiller.tirefireind.us/managed-by: tiller
+    tiller.tirefireind.us/component: server
+    app.kubernetes.io/name: llm-staging
+    app.kubernetes.io/instance: llm-staging
+    app.kubernetes.io/component: server
+    app.kubernetes.io/part-of: llm-staging
+    app.kubernetes.io/managed-by: tiller
+spec:
+  selector:
+    matchLabels:
+      tiller.tirefireind.us/component: server
+      tiller.tirefireind.us/release: llm-staging
+  template:
+    metadata:
+      labels:
+        tiller.tirefireind.us/component: server
+        tiller.tirefireind.us/release: llm-staging
+    spec:
+      containers:
+      - name: server
+        image: registry.example.com/llm:8-rc1
+        resources:
+          requests:
+            cpu: 100m
+            memory: 32Gi
+          limits:
+            memory: 32Gi
+            nvidia.com/gpu: 1
+      nodeSelector:
+        kubernetes.io/hostname: gpu-1
+      imagePullSecrets:
+      - name: registry-pull-secret
+  replicas: 1

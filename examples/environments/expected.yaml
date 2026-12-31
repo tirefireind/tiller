@@ -1,0 +1,195 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: shop-staging-web
+  namespace: shop-staging
+  labels:
+    tiller.tirefireind.us/release: shop-staging
+    tiller.tirefireind.us/managed-by: tiller
+    tiller.tirefireind.us/component: web
+    app.kubernetes.io/name: shop-staging
+    app.kubernetes.io/instance: shop-staging
+    app.kubernetes.io/component: web
+    app.kubernetes.io/part-of: shop-staging
+    app.kubernetes.io/managed-by: tiller
+spec:
+  type: ClusterIP
+  ports:
+  - port: 80
+    protocol: TCP
+    name: http
+    targetPort: 8080
+  selector:
+    tiller.tirefireind.us/component: web
+    tiller.tirefireind.us/release: shop-staging
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shop-staging-web
+  namespace: shop-staging
+  labels:
+    tiller.tirefireind.us/release: shop-staging
+    tiller.tirefireind.us/managed-by: tiller
+    tiller.tirefireind.us/component: web
+    app.kubernetes.io/name: shop-staging
+    app.kubernetes.io/instance: shop-staging
+    app.kubernetes.io/component: web
+    app.kubernetes.io/part-of: shop-staging
+    app.kubernetes.io/managed-by: tiller
+  annotations: {}
+spec:
+  selector:
+    matchLabels:
+      tiller.tirefireind.us/component: web
+      tiller.tirefireind.us/release: shop-staging
+  template:
+    metadata:
+      labels:
+        tiller.tirefireind.us/component: web
+        tiller.tirefireind.us/release: shop-staging
+    spec:
+      containers:
+      - name: web
+        image: registry.example.com/shop:latest
+        env:
+        - name: SHOP_ENV
+          value: staging
+        ports:
+        - containerPort: 8080
+          name: http
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            memory: 128Mi
+      imagePullSecrets:
+      - name: registry-pull-secret
+  replicas: 1
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: shop-staging-web
+  namespace: shop-staging
+  labels:
+    tiller.tirefireind.us/release: shop-staging
+    tiller.tirefireind.us/managed-by: tiller
+    tiller.tirefireind.us/component: web
+    app.kubernetes.io/name: shop-staging
+    app.kubernetes.io/instance: shop-staging
+    app.kubernetes.io/component: web
+    app.kubernetes.io/part-of: shop-staging
+    app.kubernetes.io/managed-by: tiller
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: staging.shop.example.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: shop-staging-web
+            port:
+              name: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: shop-prod-web
+  namespace: shop-prod
+  labels:
+    tiller.tirefireind.us/release: shop-prod
+    tiller.tirefireind.us/managed-by: tiller
+    tiller.tirefireind.us/component: web
+    app.kubernetes.io/name: shop-prod
+    app.kubernetes.io/instance: shop-prod
+    app.kubernetes.io/component: web
+    app.kubernetes.io/part-of: shop-prod
+    app.kubernetes.io/managed-by: tiller
+spec:
+  type: ClusterIP
+  ports:
+  - port: 80
+    protocol: TCP
+    name: http
+    targetPort: 8080
+  selector:
+    tiller.tirefireind.us/component: web
+    tiller.tirefireind.us/release: shop-prod
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shop-prod-web
+  namespace: shop-prod
+  labels:
+    tiller.tirefireind.us/release: shop-prod
+    tiller.tirefireind.us/managed-by: tiller
+    tiller.tirefireind.us/component: web
+    app.kubernetes.io/name: shop-prod
+    app.kubernetes.io/instance: shop-prod
+    app.kubernetes.io/component: web
+    app.kubernetes.io/part-of: shop-prod
+    app.kubernetes.io/managed-by: tiller
+  annotations: {}
+spec:
+  selector:
+    matchLabels:
+      tiller.tirefireind.us/component: web
+      tiller.tirefireind.us/release: shop-prod
+  template:
+    metadata:
+      labels:
+        tiller.tirefireind.us/component: web
+        tiller.tirefireind.us/release: shop-prod
+    spec:
+      containers:
+      - name: web
+        image: registry.example.com/shop:latest
+        env:
+        - name: SHOP_ENV
+          value: prod
+        ports:
+        - containerPort: 8080
+          name: http
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            memory: 512Mi
+      imagePullSecrets:
+      - name: registry-pull-secret
+  replicas: 3
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: shop-prod-web
+  namespace: shop-prod
+  labels:
+    tiller.tirefireind.us/release: shop-prod
+    tiller.tirefireind.us/managed-by: tiller
+    tiller.tirefireind.us/component: web
+    app.kubernetes.io/name: shop-prod
+    app.kubernetes.io/instance: shop-prod
+    app.kubernetes.io/component: web
+    app.kubernetes.io/part-of: shop-prod
+    app.kubernetes.io/managed-by: tiller
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: shop.example.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: shop-prod-web
+            port:
+              name: http

@@ -1,0 +1,30 @@
+"""One app in two environments, from one function."""
+
+load("//infra:policy", "house_pipeline", "limits")
+
+IMAGE = input("image", type = ImageRef, default = ImageRef("registry.example.com/shop"))
+
+def shop(env, host, replicas, memory):
+    web = deployment(
+        name = "web",
+        image = IMAGE,
+        port = 8080,
+        replicas = replicas,
+        env = {"SHOP_ENV": env},
+        resources = limits(memory),
+    )
+    svc = service(name = "web", target_port = 8080)
+    ing = ingress(name = "web", host = host, service_ref = svc, ingress_class = "nginx", tls = False)
+
+    # Each applyset has its own name, so its objects never collide with the other's.
+    return applyset(
+        name = "shop-" + env,
+        namespace = "shop-" + env,
+        resources = [web, svc, ing],
+        pipeline = house_pipeline(),
+    )
+
+apply([
+    shop("staging", host = "staging.shop.example.com", replicas = 1, memory = "128Mi"),
+    shop("prod", host = "shop.example.com", replicas = 3, memory = "512Mi"),
+])

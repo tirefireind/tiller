@@ -1,0 +1,63 @@
+load("@rules_python//python:defs.bzl", "py_binary", "py_library", "py_test")
+load("//bazel:toolchain.bzl", "tiller_toolchain")
+
+exports_files([
+    "requirements.txt",
+    "tests/pytest_main.py",
+])
+
+py_library(
+    name = "lib",
+    srcs = glob(["src/**/*.py"]),
+    data = glob(["src/**/*.star"]),
+    imports = ["src"],
+    visibility = ["//visibility:public"],
+    deps = [
+        "@tiller_pypi//click",
+        "@tiller_pypi//pyyaml",
+        "@tiller_pypi//starlark_pyo3",
+    ],
+)
+
+py_binary(
+    name = "tiller",
+    srcs = ["src/tiller/scripts/cli.py"],
+    main = "src/tiller/scripts/cli.py",
+    python_version = "3.12",
+    visibility = ["//visibility:public"],
+    deps = [":lib"],
+)
+
+tiller_toolchain(
+    name = "toolchain_impl",
+    tiller = ":tiller",
+)
+
+toolchain(
+    name = "toolchain",
+    toolchain = ":toolchain_impl",
+    toolchain_type = "//bazel:toolchain_type",
+    visibility = ["//visibility:public"],
+)
+
+[py_test(
+    name = src.rpartition("/")[2].removesuffix(".py"),
+    size = "small",
+    srcs = [
+        src,
+        "tests/pytest_main.py",
+    ],
+    args = ["$(rootpath %s)" % src],
+    data = glob([
+        "*.md",
+        "docs/*.md",
+        "examples/**",
+    ]),
+    imports = ["tests"],
+    main = "tests/pytest_main.py",
+    python_version = "3.12",
+    deps = [
+        ":lib",
+        "@tiller_pypi//pytest",
+    ],
+) for src in glob(["tests/test_*.py"])]

@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-api
+  namespace: platform
+  labels:
+    tiller.tirefireind.us/release: api
+    tiller.tirefireind.us/managed-by: tiller
+    tiller.tirefireind.us/component: api
+    app.kubernetes.io/name: api
+    app.kubernetes.io/instance: api
+    app.kubernetes.io/component: api
+    app.kubernetes.io/part-of: api
+    app.kubernetes.io/managed-by: tiller
+  annotations: {}
+spec:
+  selector:
+    matchLabels:
+      tiller.tirefireind.us/component: api
+      tiller.tirefireind.us/release: api
+  template:
+    metadata:
+      labels:
+        tiller.tirefireind.us/component: api
+        tiller.tirefireind.us/release: api
+    spec:
+      containers:
+      - name: api
+        image: registry.example.com/api:2.0
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            memory: 128Mi
+      imagePullSecrets:
+      - name: registry-pull-secret
+  replicas: 1

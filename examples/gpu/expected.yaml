@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm-server
+  annotations:
+    tiller.tirefireind.us/exclusive: gpu-vram:gpu-1
+  namespace: llm
+  labels:
+    tiller.tirefireind.us/release: llm
+    tiller.tirefireind.us/managed-by: tiller
+    tiller.tirefireind.us/component: server
+    app.kubernetes.io/name: llm
+    app.kubernetes.io/instance: llm
+    app.kubernetes.io/component: server
+    app.kubernetes.io/part-of: llm
+    app.kubernetes.io/managed-by: tiller
+spec:
+  selector:
+    matchLabels:
+      tiller.tirefireind.us/component: server
+      tiller.tirefireind.us/release: llm
+  template:
+    metadata:
+      labels:
+        tiller.tirefireind.us/component: server
+        tiller.tirefireind.us/release: llm
+    spec:
+      containers:
+      - name: server
+        image: registry.example.com/llm:7
+        resources:
+          requests:
+            cpu: 100m
+            memory: 32Gi
+          limits:
+            memory: 32Gi
+            nvidia.com/gpu: 1
+      nodeSelector:
+        kubernetes.io/hostname: gpu-1
+      imagePullSecrets:
+      - name: registry-pull-secret
+  replicas: 1

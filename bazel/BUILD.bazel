@@ -1,0 +1,55 @@
+load("@rules_python//python:defs.bzl", "py_test")
+load(":tiller_deliver.bzl", "tiller_deliver")
+load(":tiller_library.bzl", "tiller_library")
+
+# The toolchain type the rules resolve.
+toolchain_type(
+    name = "toolchain_type",
+    visibility = ["//visibility:public"],
+)
+
+exports_files([
+    "defs.bzl",
+    "descriptor_tool.py",
+])
+
+py_test(
+    name = "test_descriptor_tool",
+    size = "small",
+    srcs = [
+        "descriptor_tool.py",
+        "test_descriptor_tool.py",
+        "//:tests/pytest_main.py",
+    ],
+    args = ["$(rootpath test_descriptor_tool.py)"],
+    imports = ["."],
+    main = "//:tests/pytest_main.py",
+    python_version = "3.12",
+    deps = ["@tiller_pypi//pytest"],
+)
+
+# A deliverable whose Tillerfile isn't the package's own, for test_deliver.py. It
+# has no `delivery` tag, so a CD system won't find it.
+tiller_library(
+    name = "deliver_testdata_lib",
+    tillerfile = "testdata/Canary.Tillerfile",
+)
+
+tiller_deliver(
+    name = "deliver_testdata",
+    lib = ":deliver_testdata_lib",
+)
+
+py_test(
+    name = "test_deliver",
+    size = "small",
+    srcs = [
+        "test_deliver.py",
+        "//:tests/pytest_main.py",
+    ],
+    args = ["$(rootpath test_deliver.py)"],
+    data = [":deliver_testdata"],
+    main = "//:tests/pytest_main.py",
+    python_version = "3.12",
+    deps = ["@tiller_pypi//pytest"],
+)

@@ -1,0 +1,37 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: certs-wildcard
+  namespace: certs
+  labels:
+    tiller.tirefireind.us/release: certs
+    tiller.tirefireind.us/managed-by: tiller
+    tiller.tirefireind.us/component: certs-wildcard
+    app.kubernetes.io/name: certs
+    app.kubernetes.io/instance: certs
+    app.kubernetes.io/component: certs-wildcard
+    app.kubernetes.io/part-of: certs
+    app.kubernetes.io/managed-by: tiller
+spec:
+  secretName: wildcard-tls
+  dnsNames:
+  - '*.example.com'
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: fast
+  labels:
+    tiller.tirefireind.us/release: certs
+    tiller.tirefireind.us/managed-by: tiller
+    tiller.tirefireind.us/component: fast
+    app.kubernetes.io/name: certs
+    app.kubernetes.io/instance: certs
+    app.kubernetes.io/component: fast
+    app.kubernetes.io/part-of: certs
+    app.kubernetes.io/managed-by: tiller
+provisioner: csi.example.com
+reclaimPolicy: Retain

@@ -1,0 +1,15 @@
+"""A model server that needs a whole GPU's memory."""
+
+load("//infra:policy", "house_pipeline", "limits")
+
+llm = deployment(
+    name = "server",
+    image = "registry.example.com/llm:7",
+    node_selector = {"kubernetes.io/hostname": "gpu-1"},
+    resources = limits("32Gi", gpus = 1),
+    # Kubernetes can't see that a time-sliced GPU's memory isn't shareable. This
+    # claim tells Tiller that no other release holding it can run alongside.
+    annotations = {"tiller.tirefireind.us/exclusive": "gpu-vram:gpu-1"},
+)
+
+apply([applyset(name = "llm", namespace = "llm", resources = [llm], pipeline = house_pipeline())])

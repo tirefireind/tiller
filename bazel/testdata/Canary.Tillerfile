@@ -1,0 +1,7 @@
+apply([
+    applyset(
+        name = "canary",
+        namespace = "default",
+        resources = [configmap(name = "canary", data = {"hello": "world"})],
+    ),
+])

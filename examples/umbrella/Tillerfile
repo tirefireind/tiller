@@ -1,0 +1,16 @@
+"""Deploys two other Tillerfiles' releases along with one of its own."""
+
+load("//infra:policy", "house_pipeline")
+load("//umbrella/api", api = "deploy")
+load("//umbrella/worker", worker = "deploy")
+
+shared = applyset(
+    name = "platform",
+    namespace = "platform",
+    resources = [configmap(name = "flags", data = {"new-checkout": "on"})],
+    pipeline = house_pipeline(),
+)
+
+# Each release keeps its own ApplySet, so deploying the umbrella and deploying
+# umbrella/api by itself manage the same objects.
+apply([shared, api, worker])

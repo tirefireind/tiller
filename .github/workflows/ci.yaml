@@ -1,0 +1,29 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run --python 3.12 --extra test pytest
+
+  bazel:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        workspace: [., examples/bazel]
+        bazel: [8.2.0, 9.0.2]
+    env:
+      USE_BAZEL_VERSION: ${{ matrix.bazel }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: bazelisk test //...
+        working-directory: ${{ matrix.workspace }}

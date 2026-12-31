@@ -1,0 +1,25 @@
+"""A release candidate that borrows the production server's GPU.
+
+    tiller stage gpu/staging --against gpu -- ./burn_in.sh
+"""
+
+load("//infra:policy", "house_pipeline", "limits")
+
+llm = deployment(
+    name = "server",
+    image = "registry.example.com/llm:8-rc1",
+    node_selector = {"kubernetes.io/hostname": "gpu-1"},
+    resources = limits("32Gi", gpus = 1),
+    annotations = {"tiller.tirefireind.us/exclusive": "gpu-vram:gpu-1"},
+)
+
+apply([applyset(
+    name = "llm-staging",
+    namespace = "llm",
+    # `tiller apply` refuses an ephemeral release. `tiller stage` runs it in place
+    # of the permanent one, then puts that back.
+    lifecycle = "ephemeral",
+    ttl = "2h",
+    resources = [llm],
+    pipeline = house_pipeline(),
+)])

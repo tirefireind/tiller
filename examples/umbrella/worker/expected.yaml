@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker-worker
+  namespace: platform
+  labels:
+    tiller.tirefireind.us/release: worker
+    tiller.tirefireind.us/managed-by: tiller
+    tiller.tirefireind.us/component: worker
+    app.kubernetes.io/name: worker
+    app.kubernetes.io/instance: worker
+    app.kubernetes.io/component: worker
+    app.kubernetes.io/part-of: worker
+    app.kubernetes.io/managed-by: tiller
+  annotations: {}
+spec:
+  selector:
+    matchLabels:
+      tiller.tirefireind.us/component: worker
+      tiller.tirefireind.us/release: worker
+  template:
+    metadata:
+      labels:
+        tiller.tirefireind.us/component: worker
+        tiller.tirefireind.us/release: worker
+    spec:
+      containers:
+      - name: worker
+        image: registry.example.com/worker:2.0
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            memory: 128Mi
+      imagePullSecrets:
+      - name: registry-pull-secret
+  replicas: 1

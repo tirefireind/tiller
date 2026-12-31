@@ -1,0 +1,163 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-config
+  namespace: web
+  labels:
+    tiller.tirefireind.us/release: web
+    tiller.tirefireind.us/managed-by: tiller
+    tiller.tirefireind.us/component: config
+    app.kubernetes.io/name: web
+    app.kubernetes.io/instance: web
+    app.kubernetes.io/component: config
+    app.kubernetes.io/part-of: web
+    app.kubernetes.io/managed-by: tiller
+data:
+  app.toml: |
+    title = "Example"
+    listen = "0.0.0.0:8080"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: web-data
+  namespace: web
+  labels:
+    tiller.tirefireind.us/release: web
+    tiller.tirefireind.us/managed-by: tiller
+    tiller.tirefireind.us/component: data
+    app.kubernetes.io/name: web
+    app.kubernetes.io/instance: web
+    app.kubernetes.io/component: data
+    app.kubernetes.io/part-of: web
+    app.kubernetes.io/managed-by: tiller
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-server
+  namespace: web
+  labels:
+    tiller.tirefireind.us/release: web
+    tiller.tirefireind.us/managed-by: tiller
+    tiller.tirefireind.us/component: server
+    app.kubernetes.io/name: web
+    app.kubernetes.io/instance: web
+    app.kubernetes.io/component: server
+    app.kubernetes.io/part-of: web
+    app.kubernetes.io/managed-by: tiller
+spec:
+  type: ClusterIP
+  ports:
+  - port: 80
+    protocol: TCP
+    name: http
+    targetPort: 8080
+  selector:
+    tiller.tirefireind.us/component: server
+    tiller.tirefireind.us/release: web
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-server
+  namespace: web
+  labels:
+    tiller.tirefireind.us/release: web
+    tiller.tirefireind.us/managed-by: tiller
+    tiller.tirefireind.us/component: server
+    app.kubernetes.io/name: web
+    app.kubernetes.io/instance: web
+    app.kubernetes.io/component: server
+    app.kubernetes.io/part-of: web
+    app.kubernetes.io/managed-by: tiller
+  annotations:
+    configmap.reloader.stakater.com/reload: web-config
+spec:
+  selector:
+    matchLabels:
+      tiller.tirefireind.us/component: server
+      tiller.tirefireind.us/release: web
+  template:
+    metadata:
+      labels:
+        tiller.tirefireind.us/component: server
+        tiller.tirefireind.us/release: web
+    spec:
+      containers:
+      - name: server
+        image: registry.example.com/web:1.4.2
+        ports:
+        - containerPort: 8080
+          name: http
+        volumeMounts:
+        - name: config
+          mountPath: /etc/web/app.toml
+          subPath: app.toml
+          readOnly: true
+        - name: data
+          mountPath: /var/lib/web
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            memory: 256Mi
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 30
+      volumes:
+      - name: config
+        configMap:
+          name: web-config
+      - name: data
+        persistentVolumeClaim:
+          claimName: web-data
+      imagePullSecrets:
+      - name: registry-pull-secret
+  replicas: 1
+  strategy:
+    type: Recreate
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web-server
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+  namespace: web
+  labels:
+    tiller.tirefireind.us/release: web
+    tiller.tirefireind.us/managed-by: tiller
+    tiller.tirefireind.us/component: server
+    app.kubernetes.io/name: web
+    app.kubernetes.io/instance: web
+    app.kubernetes.io/component: server
+    app.kubernetes.io/part-of: web
+    app.kubernetes.io/managed-by: tiller
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: web.example.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: web-server
+            port:
+              name: http
+  tls:
+  - hosts:
+    - web.example.com
+    secretName: web-example-com-ssl-secret
